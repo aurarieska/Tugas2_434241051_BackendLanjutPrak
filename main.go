@@ -31,6 +31,7 @@ func main() {
 	student.Post("/", createStudent)
 	student.Put("/:id", replaceStudent)
 	student.Patch("/:id", patchStudent)
+	student.Delete("/:id", deleteStudent)
 
 	// Endpoint yang tidak ditemukan.
 	app.Use(func(c *fiber.Ctx) error {

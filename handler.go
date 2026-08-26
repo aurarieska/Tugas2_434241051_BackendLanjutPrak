@@ -404,6 +404,35 @@ func patchStudent(c *fiber.Ctx) error {
 	)
 }
 
+// deleteStudent menghapus student berdasarkan ID.
+func deleteStudent(c *fiber.Ctx) error {
+	id, valid := paramID(c)
+
+	if !valid {
+		return fail(
+			c,
+			fiber.StatusBadRequest,
+			"id harus berupa angka positif",
+		)
+	}
+
+	index := findStudentIndex(id)
+
+	if index == -1 {
+		return fail(
+			c,
+			fiber.StatusNotFound,
+			"student tidak ditemukan",
+		)
+	}
+
+	// Hapus student dari slice.
+	students = append(students[:index], students[index+1:]...)
+
+	// 204 No Content tidak boleh mempunyai response body.
+	return c.SendStatus(fiber.StatusNoContent)
+}
+
 // healthHandler digunakan untuk memastikan server berjalan.
 func healthHandler(c *fiber.Ctx) error {
 	return ok(c, "server berjalan", fiber.Map{
