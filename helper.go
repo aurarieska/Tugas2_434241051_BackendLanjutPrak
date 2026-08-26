@@ -1,0 +1,70 @@
+package main
+
+import (
+	"strconv"
+
+	"github.com/gofiber/fiber/v2"
+)
+
+// ok mengirim response berhasil.
+func ok(c *fiber.Ctx, message string, data any) error {
+	return c.Status(fiber.StatusOK).JSON(WebResponse{
+		Success: true,
+		Message: message,
+		Data:    data,
+	})
+}
+
+// okList mengirim response berhasil untuk endpoint daftar.
+func okList(c *fiber.Ctx, message string, data any, meta *Meta) error {
+	return c.Status(fiber.StatusOK).JSON(WebResponse{
+		Success: true,
+		Message: message,
+		Data:    data,
+		Meta:    meta,
+	})
+}
+
+// fail mengirim response gagal.
+func fail(c *fiber.Ctx, status int, message string) error {
+	return c.Status(status).JSON(WebResponse{
+		Success: false,
+		Message: message,
+	})
+}
+
+// paramID membaca ID dari URL.
+func paramID(c *fiber.Ctx) (int, bool) {
+	id, err := strconv.Atoi(c.Params("id"))
+
+	if err != nil || id < 1 {
+		return 0, false
+	}
+
+	return id, true
+}
+
+// parseListQuery membaca page dan limit dari query string.
+func parseListQuery(c *fiber.Ctx) ListQuery {
+	q := ListQuery{
+		Page:  c.QueryInt("page", 1),
+		Limit: c.QueryInt("limit", 10),
+	}
+
+	// page tidak boleh kurang dari 1.
+	if q.Page < 1 {
+		q.Page = 1
+	}
+
+	// limit harus minimal 1.
+	if q.Limit < 1 {
+		q.Limit = 10
+	}
+
+	// Batas maksimum sementara ditetapkan 100.
+	if q.Limit > 100 {
+		q.Limit = 100
+	}
+
+	return q
+}
