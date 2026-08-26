@@ -1,6 +1,7 @@
 package main
 
 import (
+	"sort"
 	"strconv"
 	"strings"
 
@@ -75,7 +76,7 @@ func nimAlreadyUsed(nim string, currentID int) bool {
 }
 
 // listStudents menampilkan daftar mahasiswa dengan pagination,
-// search nama/NIM, dan filter is_active.
+// search nama/NIM, filter is_active, dan sorting.
 func listStudents(c *fiber.Ctx) error {
 	q := parseListQuery(c)
 
@@ -105,6 +106,37 @@ func listStudents(c *fiber.Ctx) error {
 
 		filtered = append(filtered, student)
 	}
+
+	// Sorting dilakukan setelah search dan filter,
+	// tetapi sebelum pagination.
+	sort.SliceStable(filtered, func(i, j int) bool {
+		var less bool
+
+		switch q.Sort {
+		case "nim":
+			less = filtered[i].NIM < filtered[j].NIM
+
+		case "name":
+			less = strings.ToLower(filtered[i].Name) <
+				strings.ToLower(filtered[j].Name)
+
+		case "grade":
+			less = filtered[i].Grade < filtered[j].Grade
+
+		case "is_active":
+			less = !filtered[i].IsActive &&
+				filtered[j].IsActive
+
+		default:
+			less = filtered[i].ID < filtered[j].ID
+		}
+
+		if q.Order == "desc" {
+			return !less
+		}
+
+		return less
+	})
 
 	// Total dihitung setelah search dan filter.
 	total := len(filtered)

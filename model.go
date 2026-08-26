@@ -53,10 +53,12 @@ type Meta struct {
 	TotalPages int `json:"total_pages"`
 }
 
-// ListQuery menyimpan parameter pagination.
+// ListQuery menyimpan parameter GET list student.
 type ListQuery struct {
-	Page  int
-	Limit int
+	Page     int
+	Limit    int
 	Search   string
+	Sort     string
+	Order    string
 	IsActive *bool
 }

@@ -74,12 +74,23 @@ func paramID(c *fiber.Ctx) (int, bool) {
 	return id, true
 }
 
+// allowedSort berisi field yang diperbolehkan untuk sorting.
+var allowedSort = map[string]bool{
+	"id":        true,
+	"nim":       true,
+	"name":      true,
+	"grade":     true,
+	"is_active": true,
+}
+
 // parseListQuery membaca parameter GET list student.
 func parseListQuery(c *fiber.Ctx) ListQuery {
 	q := ListQuery{
 		Page:   c.QueryInt("page", 1),
 		Limit:  c.QueryInt("limit", 10),
 		Search: c.Query("search"),
+		Sort:   c.Query("sort", "id"),
+		Order:  strings.ToLower(c.Query("order", "asc")),
 	}
 
 	// page tidak boleh kurang dari 1.
@@ -107,6 +118,17 @@ func parseListQuery(c *fiber.Ctx) ListQuery {
 			active := false
 			q.IsActive = &active
 		}
+	}
+
+	// Jika field sorting tidak ada di whitelist,
+	// gunakan id sebagai default.
+	if !allowedSort[q.Sort] {
+		q.Sort = "id"
+	}
+
+	// Hanya asc dan desc yang diperbolehkan.
+	if q.Order != "desc" {
+		q.Order = "asc"
 	}
 
 	return q
