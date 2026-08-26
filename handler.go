@@ -58,6 +58,22 @@ func findStudentIndex(id int) int {
 	return -1
 }
 
+// nimAlreadyUsed mengecek apakah NIM sudah digunakan
+// oleh student lain.
+func nimAlreadyUsed(nim string, currentID int) bool {
+	for _, student := range students {
+		if student.ID == currentID {
+			continue
+		}
+
+		if strings.EqualFold(student.NIM, nim) {
+			return true
+		}
+	}
+
+	return false
+}
+
 // listStudents menampilkan daftar mahasiswa dengan pagination.
 func listStudents(c *fiber.Ctx) error {
 	q := parseListQuery(c)
@@ -202,6 +218,84 @@ func createStudent(c *fiber.Ctx) error {
 		"student berhasil dibuat",
 		newStudent,
 		location,
+	)
+}
+
+// replaceStudent mengganti seluruh data student berdasarkan ID.
+func replaceStudent(c *fiber.Ctx) error {
+	id, valid := paramID(c)
+
+	if !valid {
+		return fail(
+			c,
+			fiber.StatusBadRequest,
+			"id harus berupa angka positif",
+		)
+	}
+
+	index := findStudentIndex(id)
+
+	if index == -1 {
+		return fail(
+			c,
+			fiber.StatusNotFound,
+			"student tidak ditemukan",
+		)
+	}
+
+	var req ReplaceStudentRequest
+
+	if err := c.BodyParser(&req); err != nil {
+		return fail(
+			c,
+			fiber.StatusBadRequest,
+			"body harus berupa JSON yang valid",
+		)
+	}
+
+	req.NIM = strings.TrimSpace(req.NIM)
+	req.Name = strings.TrimSpace(req.Name)
+
+	errors := map[string]string{}
+
+	// Semua field wajib untuk PUT.
+	if req.NIM == "" {
+		errors["nim"] = "wajib diisi pada PUT"
+	}
+
+	if req.Name == "" {
+		errors["name"] = "wajib diisi pada PUT"
+	}
+
+	if req.Grade < 0 || req.Grade > 100 {
+		errors["grade"] = "harus berada di antara 0 dan 100"
+	}
+
+	// NIM tidak boleh dimiliki student lain.
+	if req.NIM != "" && nimAlreadyUsed(req.NIM, id) {
+		errors["nim"] = "sudah digunakan student lain"
+	}
+
+	if len(errors) > 0 {
+		return failValidation(c, errors)
+	}
+
+	// PUT mengganti seluruh isi.
+	//
+	// ID tidak diganti karena ID merupakan identitas
+	// resource yang berasal dari URL.
+	students[index] = Student{
+		ID:       id,
+		NIM:      req.NIM,
+		Name:     req.Name,
+		Grade:    req.Grade,
+		IsActive: req.IsActive,
+	}
+
+	return ok(
+		c,
+		"student berhasil diganti seluruhnya",
+		students[index],
 	)
 }
 

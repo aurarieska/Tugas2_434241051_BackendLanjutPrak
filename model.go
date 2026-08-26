@@ -17,6 +17,15 @@ type CreateStudentRequest struct {
 	IsActive bool    `json:"is_active"`
 }
 
+// ReplaceStudentRequest adalah request untuk PUT.
+// Semua field harus dikirim karena PUT mengganti seluruh isi student.
+type ReplaceStudentRequest struct {
+	NIM      string  `json:"nim"`
+	Name     string  `json:"name"`
+	Grade    float64 `json:"grade"`
+	IsActive bool    `json:"is_active"`
+}
+
 // WebResponse adalah format response standar API.
 type WebResponse struct {
 	Success bool   `json:"success"`

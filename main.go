@@ -29,6 +29,7 @@ func main() {
 	student.Get("/", listStudents)
 	student.Get("/:id", getStudent)
 	student.Post("/", createStudent)
+	student.Put("/:id", replaceStudent)
 
 	// Endpoint yang tidak ditemukan.
 	app.Use(func(c *fiber.Ctx) error {
