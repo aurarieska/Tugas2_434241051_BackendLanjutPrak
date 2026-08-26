@@ -26,6 +26,16 @@ type ReplaceStudentRequest struct {
 	IsActive bool    `json:"is_active"`
 }
 
+// PatchStudentRequest adalah request untuk PATCH.
+// Pointer digunakan agar field yang tidak dikirim dapat dibedakan
+// dari field yang dikirim dengan nilai kosong/false/0.
+type PatchStudentRequest struct {
+	NIM      *string  `json:"nim,omitempty"`
+	Name     *string  `json:"name,omitempty"`
+	Grade    *float64 `json:"grade,omitempty"`
+	IsActive *bool    `json:"is_active,omitempty"`
+}
+
 // WebResponse adalah format response standar API.
 type WebResponse struct {
 	Success bool   `json:"success"`

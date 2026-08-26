@@ -299,6 +299,111 @@ func replaceStudent(c *fiber.Ctx) error {
 	)
 }
 
+// patchStudent mengubah sebagian data student berdasarkan ID.
+func patchStudent(c *fiber.Ctx) error {
+	id, valid := paramID(c)
+
+	if !valid {
+		return fail(
+			c,
+			fiber.StatusBadRequest,
+			"id harus berupa angka positif",
+		)
+	}
+
+	index := findStudentIndex(id)
+
+	if index == -1 {
+		return fail(
+			c,
+			fiber.StatusNotFound,
+			"student tidak ditemukan",
+		)
+	}
+
+	var req PatchStudentRequest
+
+	if err := c.BodyParser(&req); err != nil {
+		return fail(
+			c,
+			fiber.StatusBadRequest,
+			"body harus berupa JSON yang valid",
+		)
+	}
+
+	// Tidak boleh PATCH tanpa field.
+	if req.NIM == nil &&
+		req.Name == nil &&
+		req.Grade == nil &&
+		req.IsActive == nil {
+		return fail(
+			c,
+			fiber.StatusBadRequest,
+			"tidak ada field yang diubah",
+		)
+	}
+
+	errors := map[string]string{}
+
+	// Validasi NIM jika dikirim.
+	if req.NIM != nil {
+		trimmedNIM := strings.TrimSpace(*req.NIM)
+
+		if trimmedNIM == "" {
+			errors["nim"] = "tidak boleh kosong"
+		} else if nimAlreadyUsed(trimmedNIM, id) {
+			errors["nim"] = "sudah digunakan student lain"
+		} else {
+			*req.NIM = trimmedNIM
+		}
+	}
+
+	// Validasi name jika dikirim.
+	if req.Name != nil {
+		trimmedName := strings.TrimSpace(*req.Name)
+
+		if trimmedName == "" {
+			errors["name"] = "tidak boleh kosong"
+		} else {
+			*req.Name = trimmedName
+		}
+	}
+
+	// Validasi grade jika dikirim.
+	if req.Grade != nil {
+		if *req.Grade < 0 || *req.Grade > 100 {
+			errors["grade"] = "harus berada di antara 0 dan 100"
+		}
+	}
+
+	if len(errors) > 0 {
+		return failValidation(c, errors)
+	}
+
+	// Hanya field yang dikirim yang diubah.
+	if req.NIM != nil {
+		students[index].NIM = *req.NIM
+	}
+
+	if req.Name != nil {
+		students[index].Name = *req.Name
+	}
+
+	if req.Grade != nil {
+		students[index].Grade = *req.Grade
+	}
+
+	if req.IsActive != nil {
+		students[index].IsActive = *req.IsActive
+	}
+
+	return ok(
+		c,
+		"student berhasil diperbarui sebagian",
+		students[index],
+	)
+}
+
 // healthHandler digunakan untuk memastikan server berjalan.
 func healthHandler(c *fiber.Ctx) error {
 	return ok(c, "server berjalan", fiber.Map{

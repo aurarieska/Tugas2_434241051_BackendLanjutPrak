@@ -25,11 +25,12 @@ func main() {
 
 	// Endpoint student.
 	student := api.Group("/students")
-
+	
 	student.Get("/", listStudents)
 	student.Get("/:id", getStudent)
 	student.Post("/", createStudent)
 	student.Put("/:id", replaceStudent)
+	student.Patch("/:id", patchStudent)
 
 	// Endpoint yang tidak ditemukan.
 	app.Use(func(c *fiber.Ctx) error {
