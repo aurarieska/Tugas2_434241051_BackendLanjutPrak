@@ -25,11 +25,40 @@ func okList(c *fiber.Ctx, message string, data any, meta *Meta) error {
 	})
 }
 
+// created mengirim response 201 Created
+// sekaligus memberikan lokasi resource baru.
+func created(
+	c *fiber.Ctx,
+	message string,
+	data any,
+	location string,
+) error {
+	c.Set("Location", location)
+
+	return c.Status(fiber.StatusCreated).JSON(WebResponse{
+		Success: true,
+		Message: message,
+		Data:    data,
+	})
+}
+
 // fail mengirim response gagal.
 func fail(c *fiber.Ctx, status int, message string) error {
 	return c.Status(status).JSON(WebResponse{
 		Success: false,
 		Message: message,
+	})
+}
+
+// failValidation mengirim response ketika validasi gagal.
+func failValidation(
+	c *fiber.Ctx,
+	errors map[string]string,
+) error {
+	return c.Status(fiber.StatusUnprocessableEntity).JSON(WebResponse{
+		Success: false,
+		Message: "validasi gagal",
+		Errors:  errors,
 	})
 }
 
@@ -61,7 +90,7 @@ func parseListQuery(c *fiber.Ctx) ListQuery {
 		q.Limit = 10
 	}
 
-	// Batas maksimum sementara ditetapkan 100.
+	// Batas maksimum adalah 100.
 	if q.Limit > 100 {
 		q.Limit = 100
 	}

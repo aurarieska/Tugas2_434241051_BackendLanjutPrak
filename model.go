@@ -9,6 +9,14 @@ type Student struct {
 	IsActive bool    `json:"is_active"`
 }
 
+// CreateStudentRequest adalah request untuk membuat student baru.
+type CreateStudentRequest struct {
+	NIM      string  `json:"nim"`
+	Name     string  `json:"name"`
+	Grade    float64 `json:"grade"`
+	IsActive bool    `json:"is_active"`
+}
+
 // WebResponse adalah format response standar API.
 type WebResponse struct {
 	Success bool   `json:"success"`

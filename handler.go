@@ -1,6 +1,9 @@
 package main
 
 import (
+	"strconv"
+	"strings"
+
 	"github.com/gofiber/fiber/v2"
 )
 
@@ -62,14 +65,13 @@ func listStudents(c *fiber.Ctx) error {
 	total := len(students)
 
 	totalPages := 0
+
 	if total > 0 {
 		totalPages = (total + q.Limit - 1) / q.Limit
 	}
 
 	start := (q.Page - 1) * q.Limit
 
-	// Jika halaman melebihi jumlah data,
-	// kembalikan data kosong.
 	if start >= total {
 		return okList(
 			c,
@@ -131,6 +133,75 @@ func getStudent(c *fiber.Ctx) error {
 		c,
 		"student ditemukan",
 		students[index],
+	)
+}
+
+// createStudent membuat student baru.
+func createStudent(c *fiber.Ctx) error {
+	var req CreateStudentRequest
+
+	// Membaca JSON request body.
+	if err := c.BodyParser(&req); err != nil {
+		return fail(
+			c,
+			fiber.StatusBadRequest,
+			"body harus berupa JSON yang valid",
+		)
+	}
+
+	// Bersihkan spasi pada string.
+	req.NIM = strings.TrimSpace(req.NIM)
+	req.Name = strings.TrimSpace(req.Name)
+
+	errors := map[string]string{}
+
+	// Validasi NIM.
+	if req.NIM == "" {
+		errors["nim"] = "wajib diisi"
+	}
+
+	// Validasi nama.
+	if req.Name == "" {
+		errors["name"] = "wajib diisi"
+	}
+
+	// Validasi grade.
+	if req.Grade < 0 || req.Grade > 100 {
+		errors["grade"] = "harus berada di antara 0 dan 100"
+	}
+
+	// Cek NIM agar tidak boleh duplikat.
+	for _, student := range students {
+		if strings.EqualFold(student.NIM, req.NIM) {
+			errors["nim"] = "sudah digunakan"
+			break
+		}
+	}
+
+	if len(errors) > 0 {
+		return failValidation(c, errors)
+	}
+
+	// Membuat student baru.
+	newStudent := Student{
+		ID:       nextID,
+		NIM:      req.NIM,
+		Name:     req.Name,
+		Grade:    req.Grade,
+		IsActive: req.IsActive,
+	}
+
+	students = append(students, newStudent)
+
+	nextID++
+
+	location := "/api/v1/students/" + strconv.Itoa(newStudent.ID)
+
+	return created(
+		c,
+		"student berhasil dibuat",
+		newStudent,
+		location,
 	)
 }
 
