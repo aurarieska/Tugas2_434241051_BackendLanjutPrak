@@ -74,11 +74,40 @@ func nimAlreadyUsed(nim string, currentID int) bool {
 	return false
 }
 
-// listStudents menampilkan daftar mahasiswa dengan pagination.
+// listStudents menampilkan daftar mahasiswa dengan pagination,
+// search nama/NIM, dan filter is_active.
 func listStudents(c *fiber.Ctx) error {
 	q := parseListQuery(c)
 
-	total := len(students)
+	// filtered digunakan agar data asli students tidak diubah.
+	filtered := make([]Student, 0)
+
+	for _, student := range students {
+
+		// Search berdasarkan nama atau NIM.
+		// Search tidak membedakan huruf besar dan kecil.
+		if q.Search != "" {
+			search := strings.ToLower(strings.TrimSpace(q.Search))
+			name := strings.ToLower(student.Name)
+			nim := strings.ToLower(student.NIM)
+
+			if !strings.Contains(name, search) &&
+				!strings.Contains(nim, search) {
+				continue
+			}
+		}
+
+		// Filter berdasarkan status aktif.
+		if q.IsActive != nil &&
+			student.IsActive != *q.IsActive {
+			continue
+		}
+
+		filtered = append(filtered, student)
+	}
+
+	// Total dihitung setelah search dan filter.
+	total := len(filtered)
 
 	totalPages := 0
 
@@ -108,7 +137,7 @@ func listStudents(c *fiber.Ctx) error {
 		end = total
 	}
 
-	result := students[start:end]
+	result := filtered[start:end]
 
 	return okList(
 		c,
@@ -402,35 +431,6 @@ func patchStudent(c *fiber.Ctx) error {
 		"student berhasil diperbarui sebagian",
 		students[index],
 	)
-}
-
-// deleteStudent menghapus student berdasarkan ID.
-func deleteStudent(c *fiber.Ctx) error {
-	id, valid := paramID(c)
-
-	if !valid {
-		return fail(
-			c,
-			fiber.StatusBadRequest,
-			"id harus berupa angka positif",
-		)
-	}
-
-	index := findStudentIndex(id)
-
-	if index == -1 {
-		return fail(
-			c,
-			fiber.StatusNotFound,
-			"student tidak ditemukan",
-		)
-	}
-
-	// Hapus student dari slice.
-	students = append(students[:index], students[index+1:]...)
-
-	// 204 No Content tidak boleh mempunyai response body.
-	return c.SendStatus(fiber.StatusNoContent)
 }
 
 // healthHandler digunakan untuk memastikan server berjalan.

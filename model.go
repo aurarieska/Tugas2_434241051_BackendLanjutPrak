@@ -57,4 +57,6 @@ type Meta struct {
 type ListQuery struct {
 	Page  int
 	Limit int
+	Search   string
+	IsActive *bool
 }

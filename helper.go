@@ -2,6 +2,7 @@ package main
 
 import (
 	"strconv"
+	"strings"
 
 	"github.com/gofiber/fiber/v2"
 )
@@ -73,11 +74,12 @@ func paramID(c *fiber.Ctx) (int, bool) {
 	return id, true
 }
 
-// parseListQuery membaca page dan limit dari query string.
+// parseListQuery membaca parameter GET list student.
 func parseListQuery(c *fiber.Ctx) ListQuery {
 	q := ListQuery{
-		Page:  c.QueryInt("page", 1),
-		Limit: c.QueryInt("limit", 10),
+		Page:   c.QueryInt("page", 1),
+		Limit:  c.QueryInt("limit", 10),
+		Search: c.Query("search"),
 	}
 
 	// page tidak boleh kurang dari 1.
@@ -93,6 +95,18 @@ func parseListQuery(c *fiber.Ctx) ListQuery {
 	// Batas maksimum adalah 100.
 	if q.Limit > 100 {
 		q.Limit = 100
+	}
+
+	// Filter is_active hanya digunakan jika query dikirim
+	// dengan nilai true atau false.
+	if value := strings.ToLower(strings.TrimSpace(c.Query("is_active"))); value != "" {
+		if value == "true" {
+			active := true
+			q.IsActive = &active
+		} else if value == "false" {
+			active := false
+			q.IsActive = &active
+		}
 	}
 
 	return q
